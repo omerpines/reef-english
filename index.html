@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>האנגלית של ריף 🎓</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@700;900&family=Heebo:wght@400;700;900&display=swap" rel="stylesheet" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  body { font-family: 'Heebo', system-ui, sans-serif; background: #fef3c7; }
+  .font-display { font-family: 'Fraunces', serif; }
+  .brutal-shadow { box-shadow: 4px 4px 0 0 #1c1917; }
+  .brutal-shadow-lg { box-shadow: 6px 6px 0 0 #1c1917; }
+  .brutal-shadow-xl { box-shadow: 8px 8px 0 0 #1c1917; }
+  button:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: none !important; }
+  .bg-decor {
+    background-image: radial-gradient(circle at 20% 20%, #fbbf24 0%, transparent 40%),
+                      radial-gradient(circle at 80% 60%, #fde68a 0%, transparent 40%);
+    opacity: 0.3;
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useMemo } = React;
+
+// ===== מאגר נתונים =====
+const VOCAB = [
+  { en: 'van', he: 'טנדר' },
+  { en: 'bedroom', he: 'חדר שינה' },
+  { en: 'cheese', he: 'גבינה' },
+  { en: 'living room', he: 'סלון' },
+  { en: 'car', he: 'מכונית' },
+  { en: 'chicken', he: 'תרנגולת' },
+  { en: 'meat', he: 'בשר' },
+  { en: 'train', he: 'רכבת' },
+  { en: 'bread', he: 'לחם' },
+  { en: 'kitchen', he: 'מטבח' },
+  { en: 'little', he: 'קטן' },
+  { en: 'wolf', he: 'זאב' },
+  { en: 'magic', he: 'קסם' },
+  { en: 'clothes', he: 'בגדים' },
+  { en: 'wind', he: 'רוח' },
+  { en: 'cookie', he: 'עוגייה' },
+  { en: 'window', he: 'חלון' },
+  { en: 'boat', he: 'סירה' },
+  { en: 'cape', he: 'גלימה' },
+  { en: 'potato', he: 'תפוח אדמה' },
+];
+
+const PART1 = ['bedroom','cheese','train','bread','kitchen','wolf','magic','clothes','wind','cookie','window','boat','cape','potato','meat'];
+const PART2 = ['van','chicken','little','car','bedroom','window','wolf','boat','cape','potato'];
+
+const PART3 = [
+  { sentence: 'I sleep in my ___.', answer: 'bedroom', hint: 'איפה ישנים?' },
+  { sentence: 'Mom cooks in the ___.', answer: 'kitchen', hint: 'איפה מבשלים?' },
+  { sentence: 'The mouse is very ___.', answer: 'little', hint: 'עכבר הוא...?' },
+  { sentence: 'The big bad ___ is in the forest.', answer: 'wolf', hint: 'מי ביער?' },
+  { sentence: 'I eat a ___ with milk.', answer: 'cookie', hint: 'מה אוכלים עם חלב?' },
+  { sentence: 'The ___ sails on the water.', answer: 'boat', hint: 'מה שט במים?' },
+  { sentence: 'I wear my ___ every day.', answer: 'clothes', hint: 'מה לובשים?' },
+  { sentence: 'The ___ moves the trees.', answer: 'wind', hint: 'מה מזיז עצים?' },
+  { sentence: 'We travel by ___.', answer: 'train', hint: 'תחבורה ארוכה' },
+  { sentence: 'Mice like ___.', answer: 'cheese', hint: 'מה עכברים אוהבים?' },
+];
+
+const PART4 = [
+  { q: 'Where do you sleep?', a: 'In my bedroom.' },
+  { q: 'What do you eat for breakfast?', a: 'Bread and cheese.' },
+  { q: 'Where does a boat go?', a: 'On the water.' },
+  { q: 'What do you wear?', a: 'Clothes.' },
+  { q: 'What is little?', a: 'Small.' },
+];
+
+const PART5 = [
+  { words: ['in','bedroom','I','sleep','my'], answer: 'I sleep in my bedroom' },
+  { words: ['the','boat','on','is','water'], answer: 'The boat is on the water' },
+  { words: ['wear','I','clothes'], answer: 'I wear clothes' },
+  { words: ['little','mouse','The','is'], answer: 'The mouse is little' },
+  { words: ['kitchen','cooks','Mom','in','the'], answer: 'Mom cooks in the kitchen' },
+];
+
+const PART6 = [
+  { sentence: 'The cat is ___ the table.', answer: 'under', hint: 'החתול מתחת לשולחן' },
+  { sentence: 'The car is ___ the van.', answer: 'next to', hint: 'המכונית ליד הטנדר' },
+  { sentence: 'The wolf is ___ the tree.', answer: 'behind', hint: 'הזאב מאחורי העץ' },
+  { sentence: 'The cookie is ___ the plate.', answer: 'next to', hint: 'העוגייה ליד הצלחת' },
+  { sentence: 'The boat is ___ the bridge.', answer: 'under', hint: 'הסירה מתחת לגשר' },
+];
+
+// ===== עזרי localStorage =====
+const STORAGE_KEY = 'reef-english-app-v1';
+
+const loadData = () => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { progress: {}, history: [], wordStats: {} };
+    return JSON.parse(raw);
+  } catch (e) {
+    return { progress: {}, history: [], wordStats: {} };
+  }
+};
+
+const saveData = (data) => {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) { console.error(e); }
+};
+
+// ===== בדיקת תשובה חכמה =====
+const normalize = (s) => s.toLowerCase().trim().replace(/[.,!?]/g, '').replace(/\s+/g, ' ');
+
+const levenshtein = (a, b) => {
+  if (a.length === 0) return b.length;
+  if (b.length === 0) return a.length;
+  const matrix = [];
+  for (let i = 0; i <= b.length; i++) matrix[i] = [i];
+  for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+  for (let i = 1; i <= b.length; i++) {
+    for (let j = 1; j <= a.length; j++) {
+      if (b[i-1] === a[j-1]) matrix[i][j] = matrix[i-1][j-1];
+      else matrix[i][j] = Math.min(matrix[i-1][j-1]+1, matrix[i][j-1]+1, matrix[i-1][j]+1);
+    }
+  }
+  return matrix[b.length][a.length];
+};
+
+const checkAnswer = (userAnswer, correct) => {
+  const u = normalize(userAnswer);
+  const c = normalize(correct);
+  if (u === c) return { correct: true, close: false };
+  if (u.length > 2 && levenshtein(u, c) === 1) return { correct: false, close: true };
+  return { correct: false, close: false };
+};
+
+// ===== כפתור =====
+const Btn = ({ onClick, children, variant = 'primary', disabled, className = '' }) => {
+  const styles = {
+    primary: 'bg-amber-400 hover:bg-amber-500 text-stone-900 brutal-shadow',
+    secondary: 'bg-white hover:bg-stone-100 text-stone-900 border-2 border-stone-900 brutal-shadow',
+    ghost: 'bg-transparent hover:bg-stone-100 text-stone-700',
+    success: 'bg-emerald-400 hover:bg-emerald-500 text-stone-900 brutal-shadow',
+    danger: 'bg-rose-400 hover:bg-rose-500 text-stone-900 brutal-shadow',
+  };
+  return (
+    <button onClick={onClick} disabled={disabled} className={`px-6 py-3 rounded-2xl font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed ${styles[variant]} ${className}`}>
+      {children}
+    </button>
+  );
+};
+
+// ===== מסך הבית =====
+const HomeScreen = ({ onSelectPart, progress, onParentDashboard }) => {
+  const parts = [
+    { id: 1, title: 'תרגום לאנגלית', emoji: '🇬🇧', desc: 'מעברית לאנגלית', count: PART1.length },
+    { id: 2, title: 'תרגום לעברית', emoji: '🇮🇱', desc: 'מאנגלית לעברית', count: PART2.length },
+    { id: 3, title: 'השלמת משפטים', emoji: '✏️', desc: 'מלא את החסר', count: PART3.length },
+    { id: 4, title: 'שאלות ותשובות', emoji: '💬', desc: 'התאמה', count: PART4.length },
+    { id: 5, title: 'סדר את המשפט', emoji: '🔀', desc: 'סדר נכון', count: PART5.length },
+    { id: 6, title: 'מילות מקום', emoji: '📍', desc: 'under, behind, next to', count: PART6.length },
+    { id: 7, title: 'מבחן מסכם', emoji: '🏆', desc: 'הכל ביחד!', count: 10 },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div className="text-center space-y-2">
+        <h1 className="text-5xl font-black text-stone-900 font-display">האנגלית של ריף</h1>
+        <p className="text-stone-600 text-lg">בחר/י תרגיל ובוא נתחיל! ✨</p>
+      </div>
+
+      <div className="bg-blue-100 border-2 border-blue-700 rounded-2xl p-4 brutal-shadow">
+        <div className="font-black text-blue-900 mb-1">⚡ מצב "תרגול עד הסוף"</div>
+        <div className="text-sm text-blue-800">בכל תרגיל - מילים שתטעה/י בהן יחזרו שוב ושוב עד שתענה/י נכון על כולן!</div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {parts.map(p => {
+          const score = progress[p.id];
+          const completed = score !== undefined;
+          return (
+            <button key={p.id} onClick={() => onSelectPart(p.id)}
+              className="text-right bg-white border-2 border-stone-900 rounded-3xl p-5 hover:bg-amber-50 transition-all brutal-shadow-lg hover:brutal-shadow-xl">
+              <div className="flex items-start justify-between gap-3">
+                <div className="text-4xl">{p.emoji}</div>
+                <div className="flex-1">
+                  <div className="font-black text-xl text-stone-900">{p.title}</div>
+                  <div className="text-sm text-stone-600">{p.desc}</div>
+                  <div className="text-xs text-stone-500 mt-1">{p.count} שאלות</div>
+                </div>
+              </div>
+              {completed && (
+                <div className="mt-3 flex items-center gap-2 bg-emerald-100 rounded-xl px-3 py-1.5 border border-emerald-300">
+                  <span>🏆</span>
+                  <span className="text-sm font-bold text-emerald-800">ציון אחרון: {score}%</span>
+                </div>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="pt-4 text-center">
+        <button onClick={onParentDashboard} className="text-sm text-stone-500 hover:text-stone-900 underline">
+          👨‍👩‍👧 אזור הורים
+        </button>
+      </div>
+    </div>
+  );
+};
+
+// ===== תרגיל כתיבה עם "תרגול עד הסוף" =====
+const WritingExercise = ({ items, getQuestion, getAnswer, getHint, getKey, title, onComplete, onBack, onWordStat, lang = 'en' }) => {
+  // טור מתח: items שעוד צריך לענות עליהם. מילים שטועים בהן חוזרות לסוף הטור.
+  const [queue, setQueue] = useState(() => [...items]);
+  const [originalLength] = useState(items.length);
+  const [input, setInput] = useState('');
+  const [feedback, setFeedback] = useState(null);
+  const [showAnswer, setShowAnswer] = useState(false);
+  const [done, setDone] = useState(false);
+  const [stats, setStats] = useState({ firstTry: 0, withRetries: 0, totalAttempts: 0 });
+
+  const current = queue[0];
+  const question = current ? getQuestion(current) : null;
+  const answer = current ? getAnswer(current) : null;
+  const hint = current && getHint ? getHint(current) : null;
+
+  const submit = () => {
+    if (!input.trim()) return;
+    const result = checkAnswer(input, answer);
+    const newStats = { ...stats, totalAttempts: stats.totalAttempts + 1 };
+
+    if (result.correct) {
+      setFeedback('correct');
+      // ספירת התקדמות
+      if (!current._retried) {
+        newStats.firstTry = stats.firstTry + 1;
+      } else {
+        newStats.withRetries = stats.withRetries + 1;
+      }
+      setStats(newStats);
+      // רישום סטטיסטיקה
+      if (onWordStat) onWordStat(getKey(current), true, current._retried);
+    } else if (result.close) {
+      setFeedback('close');
+      setStats(newStats);
+    } else {
+      setFeedback('wrong');
+      setStats(newStats);
+      if (onWordStat) onWordStat(getKey(current), false, current._retried);
+    }
+  };
+
+  const next = () => {
+    const wasCorrect = feedback === 'correct';
+    let newQueue = [...queue];
+
+    if (wasCorrect) {
+      // מסיר מהטור
+      newQueue.shift();
+    } else {
+      // מילה שטעה בה - מועברת לסוף הטור עם דגל "_retried"
+      const item = { ...newQueue.shift(), _retried: true };
+      newQueue.push(item);
+    }
+
+    if (newQueue.length === 0) {
+      // סיום
+      const score = Math.round((stats.firstTry / originalLength) * 100);
+      onComplete(score, stats);
+      setDone(true);
+    } else {
+      setQueue(newQueue);
+      setInput('');
+      setFeedback(null);
+      setShowAnswer(false);
+    }
+  };
+
+  const restart = () => {
+    setQueue([...items]);
+    setInput('');
+    setFeedback(null);
+    setShowAnswer(false);
+    setDone(false);
+    setStats({ firstTry: 0, withRetries: 0, totalAttempts: 0 });
+  };
+
+  if (done) {
+    const percent = Math.round((stats.firstTry / originalLength) * 100);
+    return (
+      <div className="text-center space-y-6 py-8">
+        <div className="text-7xl">{percent >= 80 ? '🏆' : percent >= 60 ? '⭐' : '💪'}</div>
+        <h2 className="text-4xl font-black font-display">סיימת את כולם!</h2>
+        <div className="bg-amber-100 border-2 border-stone-900 rounded-3xl p-6 brutal-shadow-lg">
+          <div className="text-6xl font-black">{percent}%</div>
+          <div className="text-stone-700 mt-2">{stats.firstTry} נכון מהפעם הראשונה</div>
+          <div className="text-sm text-stone-600 mt-1">
+            {stats.withRetries > 0 && <>נכון אחרי תיקון: {stats.withRetries} • </>}
+            סה"כ ניסיונות: {stats.totalAttempts}
+          </div>
+        </div>
+        <div className="bg-emerald-100 border-2 border-emerald-700 rounded-2xl p-4">
+          <div className="font-black text-emerald-900">🎉 ענית נכון על כל המילים!</div>
+        </div>
+        <div className="flex gap-3 justify-center flex-wrap">
+          <Btn onClick={restart} variant="secondary">🔄 שוב</Btn>
+          <Btn onClick={onBack}>חזרה לתפריט</Btn>
+        </div>
+      </div>
+    );
+  }
+
+  const completed = originalLength - queue.length;
+  const isRetry = current._retried;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <button onClick={onBack} className="text-stone-600 hover:text-stone-900 font-bold">← תפריט</button>
+        <div className="text-sm font-bold text-stone-600">
+          ✅ {completed} / {originalLength}
+          {queue.length > originalLength - completed && <span className="text-amber-700 mr-2">🔁 {queue.length - (originalLength - completed)} לתיקון</span>}
+        </div>
+      </div>
+
+      <div className="h-3 bg-stone-200 rounded-full overflow-hidden border-2 border-stone-900">
+        <div className="h-full bg-amber-400 transition-all" style={{ width: `${(completed / originalLength) * 100}%` }} />
+      </div>
+
+      <h2 className="text-2xl font-black text-stone-900">{title}</h2>
+
+      {isRetry && (
+        <div className="bg-amber-100 border-2 border-amber-600 rounded-2xl p-3 text-center">
+          <div className="font-black text-amber-900">🔁 מילה שצריך לחזור עליה - בוא ננסה שוב!</div>
+        </div>
+      )}
+
+      <div className="bg-white border-2 border-stone-900 rounded-3xl p-6 brutal-shadow-lg">
+        <div className="text-stone-500 text-sm font-bold mb-2">תרגם/י:</div>
+        <div className={`text-3xl font-black ${lang === 'he' ? 'text-stone-900' : 'text-blue-700'}`} dir={lang === 'he' ? 'rtl' : 'ltr'}>
+          {question}
+        </div>
+        {hint && !feedback && (
+          <button onClick={() => alert('רמז: ' + hint)} className="mt-3 text-sm text-amber-700 underline">צריך/ה רמז?</button>
+        )}
+      </div>
+
+      <input type="text" value={input} onChange={(e) => setInput(e.target.value)}
+        onKeyDown={(e) => { if (e.key === 'Enter' && !feedback) submit(); else if (e.key === 'Enter' && feedback) next(); }}
+        disabled={feedback === 'correct'}
+        dir={lang === 'he' ? 'ltr' : 'rtl'}
+        placeholder="הקלד/י כאן..."
+        className="w-full text-2xl font-bold px-5 py-4 rounded-2xl border-2 border-stone-900 brutal-shadow focus:outline-none focus:bg-amber-50" />
+
+      {feedback === 'correct' && (
+        <div className="bg-emerald-100 border-2 border-emerald-600 rounded-2xl p-4">
+          <div className="font-black text-emerald-800 text-lg">מצוין! 🎉 התשובה נכונה!</div>
+        </div>
+      )}
+
+      {feedback === 'close' && (
+        <div className="bg-amber-100 border-2 border-amber-600 rounded-2xl p-4">
+          <div className="font-black text-amber-900 text-lg">כמעט! 🤏</div>
+          <div className="text-amber-800">יש לך טעות קטנה - בדוק/י אותיות.</div>
+          <button onClick={() => { setFeedback(null); setInput(''); }} className="mt-2 text-amber-900 underline font-bold">נסיון נוסף</button>
+        </div>
+      )}
+
+      {feedback === 'wrong' && (
+        <div className="bg-rose-100 border-2 border-rose-600 rounded-2xl p-4">
+          <div className="font-black text-rose-800 text-lg">לא נכון 😕</div>
+          <div className="text-rose-700">התשובה הנכונה: <span className="font-bold text-xl">{answer}</span></div>
+          <div className="text-rose-600 text-sm mt-2">📝 המילה הזו תחזור בהמשך כדי שתתאמן/י עליה!</div>
+        </div>
+      )}
+
+      <div className="flex gap-3 justify-end">
+        {!feedback && <Btn onClick={() => setShowAnswer(!showAnswer)} variant="ghost">לא יודע/ת</Btn>}
+        {!feedback && <Btn onClick={submit} disabled={!input.trim()}>בדוק ←</Btn>}
+        {feedback && <Btn onClick={next} variant="success">המשך ←</Btn>}
+      </div>
+
+      {showAnswer && !feedback && (
+        <div className="bg-stone-100 border-2 border-stone-400 rounded-2xl p-4">
+          <div className="text-stone-600 text-sm">התשובה היא:</div>
+          <div className="text-2xl font-black text-stone-900">{answer}</div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ===== חלק 4 - התאמה =====
+const MatchingExercise = ({ onComplete, onBack }) => {
+  const [matches, setMatches] = useState({});
+  const [selectedQ, setSelectedQ] = useState(null);
+  const [done, setDone] = useState(false);
+  const [shuffledAnswers] = useState(() => {
+    const arr = PART4.map(p => p.a);
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  });
+
+  const handleQClick = (q) => {
+    if (matches[q]) { const nm = { ...matches }; delete nm[q]; setMatches(nm); return; }
+    setSelectedQ(q);
+  };
+
+  const handleAClick = (a) => {
+    if (!selectedQ) return;
+    const nm = { ...matches };
+    Object.keys(nm).forEach(k => { if (nm[k] === a) delete nm[k]; });
+    nm[selectedQ] = a;
+    setMatches(nm);
+    setSelectedQ(null);
+  };
+
+  const check = () => {
+    let correct = 0;
+    PART4.forEach(p => { if (matches[p.q] === p.a) correct++; });
+    const score = Math.round((correct / PART4.length) * 100);
+    onComplete(score, { firstTry: correct, withRetries: 0, totalAttempts: PART4.length });
+    setDone(true);
+  };
+
+  const allMatched = Object.keys(matches).length === PART4.length;
+
+  if (done) {
+    return (
+      <div className="space-y-5">
+        <h2 className="text-3xl font-black text-center font-display">תוצאות</h2>
+        {PART4.map(p => {
+          const ua = matches[p.q];
+          const ok = ua === p.a;
+          return (
+            <div key={p.q} className={`border-2 rounded-2xl p-4 ${ok ? 'bg-emerald-50 border-emerald-600' : 'bg-rose-50 border-rose-600'}`}>
+              <div className="font-bold">{p.q}</div>
+              <div className="text-sm mt-1">התשובה שלך: <span className="font-bold">{ua}</span></div>
+              {!ok && <div className="text-sm mt-1 text-emerald-800">התשובה הנכונה: <span className="font-bold">{p.a}</span></div>}
+            </div>
+          );
+        })}
+        <Btn onClick={onBack}>חזרה לתפריט</Btn>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <button onClick={onBack} className="text-stone-600 font-bold">← תפריט</button>
+        <div className="text-sm font-bold">{Object.keys(matches).length} / {PART4.length}</div>
+      </div>
+      <h2 className="text-2xl font-black">התאם שאלות לתשובות</h2>
+      <p className="text-stone-600 text-sm">לחץ/י על שאלה, ואז על התשובה המתאימה</p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <div className="font-black text-stone-700 text-sm">שאלות</div>
+          {PART4.map(p => (
+            <button key={p.q} onClick={() => handleQClick(p.q)}
+              className={`w-full text-right p-3 rounded-2xl border-2 font-bold transition-all ${
+                selectedQ === p.q ? 'bg-amber-300 border-stone-900 brutal-shadow' :
+                matches[p.q] ? 'bg-emerald-100 border-emerald-600' :
+                'bg-white border-stone-900 hover:bg-amber-50'}`} dir="ltr">
+              <div>{p.q}</div>
+              {matches[p.q] && <div className="text-xs text-emerald-700 mt-1">→ {matches[p.q]}</div>}
+            </button>
+          ))}
+        </div>
+        <div className="space-y-2">
+          <div className="font-black text-stone-700 text-sm">תשובות</div>
+          {shuffledAnswers.map(a => {
+            const used = Object.values(matches).includes(a);
+            return (
+              <button key={a} onClick={() => handleAClick(a)} disabled={!selectedQ && !used}
+                className={`w-full text-right p-3 rounded-2xl border-2 font-bold ${
+                  used ? 'bg-stone-200 border-stone-400 text-stone-500' :
+                  selectedQ ? 'bg-white border-stone-900 hover:bg-amber-100' :
+                  'bg-stone-50 border-stone-400'}`} dir="ltr">
+                {a}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <Btn onClick={check} disabled={!allMatched} variant="success" className="w-full">סיים ובדוק</Btn>
+    </div>
+  );
+};
+
+// ===== חלק 5 - סידור משפט עם תרגול עד הסוף =====
+const OrderExercise = ({ onComplete, onBack }) => {
+  const [queue, setQueue] = useState(() => [...PART5]);
+  const [originalLength] = useState(PART5.length);
+  const [selected, setSelected] = useState([]);
+  const [available, setAvailable] = useState([]);
+  const [feedback, setFeedback] = useState(null);
+  const [stats, setStats] = useState({ firstTry: 0, withRetries: 0, totalAttempts: 0 });
+  const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    if (queue.length === 0) return;
+    const shuffled = [...queue[0].words].sort(() => Math.random() - 0.5);
+    setAvailable(shuffled.map((w, i) => ({ word: w, id: i })));
+    setSelected([]);
+    setFeedback(null);
+  }, [queue]);
+
+  const pickWord = (item) => {
+    setSelected([...selected, item]);
+    setAvailable(available.filter(w => w.id !== item.id));
+  };
+
+  const removeWord = (item) => {
+    setAvailable([...available, item]);
+    setSelected(selected.filter(w => w.id !== item.id));
+  };
+
+  const check = () => {
+    const userSentence = selected.map(w => w.word).join(' ');
+    const result = checkAnswer(userSentence, queue[0].answer);
+    const newStats = { ...stats, totalAttempts: stats.totalAttempts + 1 };
+    if (result.correct) {
+      setFeedback('correct');
+      if (!queue[0]._retried) newStats.firstTry = stats.firstTry + 1;
+      else newStats.withRetries = stats.withRetries + 1;
+    } else {
+      setFeedback('wrong');
+    }
+    setStats(newStats);
+  };
+
+  const next = () => {
+    let newQueue = [...queue];
+    if (feedback === 'correct') {
+      newQueue.shift();
+    } else {
+      const item = { ...newQueue.shift(), _retried: true };
+      newQueue.push(item);
+    }
+    if (newQueue.length === 0) {
+      const score = Math.round((stats.firstTry / originalLength) * 100);
+      onComplete(score, stats);
+      setDone(true);
+    } else {
+      setQueue(newQueue);
+    }
+  };
+
+  if (done) {
+    const percent = Math.round((stats.firstTry / originalLength) * 100);
+    return (
+      <div className="text-center space-y-6 py-8">
+        <div className="text-7xl">{percent >= 80 ? '🏆' : percent >= 60 ? '⭐' : '💪'}</div>
+        <h2 className="text-4xl font-black font-display">סיימת!</h2>
+        <div className="bg-amber-100 border-2 border-stone-900 rounded-3xl p-6 brutal-shadow-lg">
+          <div className="text-6xl font-black">{percent}%</div>
+          <div className="text-stone-700 mt-1">{stats.firstTry} נכון מהפעם הראשונה</div>
+        </div>
+        <Btn onClick={onBack}>חזרה לתפריט</Btn>
+      </div>
+    );
+  }
+
+  if (queue.length === 0) return null;
+  const completed = originalLength - queue.length;
+  const isRetry = queue[0]._retried;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <button onClick={onBack} className="text-stone-600 font-bold">← תפריט</button>
+        <div className="text-sm font-bold">✅ {completed} / {originalLength}</div>
+      </div>
+      <h2 className="text-2xl font-black">סדר/י את המילים למשפט נכון</h2>
+      {isRetry && <div className="bg-amber-100 border-2 border-amber-600 rounded-2xl p-3 text-center font-black text-amber-900">🔁 בוא ננסה שוב!</div>}
+
+      <div className="bg-white border-2 border-stone-900 rounded-3xl p-5 min-h-[80px] brutal-shadow-lg" dir="ltr">
+        <div className="flex flex-wrap gap-2">
+          {selected.map(item => (
+            <button key={item.id} onClick={() => !feedback && removeWord(item)}
+              className="px-4 py-2 bg-amber-300 border-2 border-stone-900 rounded-xl font-bold hover:bg-amber-400">
+              {item.word}
+            </button>
+          ))}
+          {selected.length === 0 && <div className="text-stone-400 italic">לחץ/י על המילים בסדר הנכון</div>}
+        </div>
+      </div>
+
+      <div className="bg-stone-100 border-2 border-stone-400 rounded-3xl p-5" dir="ltr">
+        <div className="flex flex-wrap gap-2">
+          {available.map(item => (
+            <button key={item.id} onClick={() => !feedback && pickWord(item)}
+              className="px-4 py-2 bg-white border-2 border-stone-900 rounded-xl font-bold hover:bg-amber-100">
+              {item.word}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {feedback === 'correct' && <div className="bg-emerald-100 border-2 border-emerald-600 rounded-2xl p-4 font-black text-emerald-800">נכון! 🎉</div>}
+      {feedback === 'wrong' && (
+        <div className="bg-rose-100 border-2 border-rose-600 rounded-2xl p-4">
+          <div className="font-black text-rose-800">לא נכון 😕</div>
+          <div className="text-rose-700 mt-1">המשפט הנכון: <span className="font-bold">{queue[0].answer}</span></div>
+          <div className="text-rose-600 text-sm mt-2">📝 המשפט הזה יחזור בהמשך!</div>
+        </div>
+      )}
+
+      <div className="flex gap-3 justify-end">
+        {!feedback && <Btn onClick={check} disabled={available.length > 0}>בדוק</Btn>}
+        {feedback && <Btn onClick={next} variant="success">המשך ←</Btn>}
+      </div>
+    </div>
+  );
+};
+
+// ===== מבחן מסכם =====
+const FinalTest = ({ onComplete, onBack, onWordStat }) => {
+  const [questions] = useState(() => [
+    { type: 'translate-he-en', q: 'תפוח אדמה', a: 'potato', key: 'potato' },
+    { type: 'translate-he-en', q: 'רוח', a: 'wind', key: 'wind' },
+    { type: 'translate-he-en', q: 'גלימה', a: 'cape', key: 'cape' },
+    { type: 'translate-en-he', q: 'wolf', a: 'זאב', key: 'wolf' },
+    { type: 'translate-en-he', q: 'kitchen', a: 'מטבח', key: 'kitchen' },
+    { type: 'fill', q: 'I sleep in my ___.', a: 'bedroom', key: 'fill-bedroom' },
+    { type: 'fill', q: 'The big bad ___ is in the forest.', a: 'wolf', key: 'fill-wolf' },
+    { type: 'fill', q: 'The cat is ___ the table.', a: 'under', key: 'fill-under' },
+    { type: 'fill', q: 'The car is ___ the van.', a: 'next to', key: 'fill-nextto' },
+    { type: 'fill', q: 'We travel by ___.', a: 'train', key: 'fill-train' },
+  ]);
+
+  const [queue, setQueue] = useState(() => [...questions]);
+  const [originalLength] = useState(questions.length);
+  const [input, setInput] = useState('');
+  const [feedback, setFeedback] = useState(null);
+  const [stats, setStats] = useState({ firstTry: 0, withRetries: 0, totalAttempts: 0 });
+  const [allResults, setAllResults] = useState([]);
+  const [done, setDone] = useState(false);
+
+  if (queue.length === 0 && !done) {
+    const finalScore = Math.round((stats.firstTry / originalLength) * 100);
+    onComplete(finalScore, stats);
+    setDone(true);
+  }
+
+  if (done) {
+    const percent = Math.round((stats.firstTry / originalLength) * 100);
+    return (
+      <div className="space-y-5">
+        <div className="text-center space-y-3">
+          <div className="text-7xl">{percent >= 80 ? '🏆' : percent >= 60 ? '⭐' : '💪'}</div>
+          <h2 className="text-4xl font-black font-display">סיימת את המבחן!</h2>
+          <div className="bg-amber-100 border-2 border-stone-900 rounded-3xl p-6 brutal-shadow-lg inline-block">
+            <div className="text-6xl font-black">{percent}%</div>
+            <div className="text-stone-700 mt-1">{stats.firstTry} נכון מהפעם הראשונה</div>
+            {stats.withRetries > 0 && <div className="text-sm text-stone-600">+{stats.withRetries} נכון אחרי תיקון</div>}
+          </div>
+        </div>
+        <h3 className="font-black text-xl">סקירת התשובות:</h3>
+        {allResults.map((r, i) => (
+          <div key={i} className={`border-2 rounded-2xl p-4 ${r.correct ? 'bg-emerald-50 border-emerald-600' : 'bg-rose-50 border-rose-600'}`}>
+            <div className="flex items-center gap-2 mb-1">
+              <span>{r.correct ? '✅' : '❌'}</span>
+              <span className="font-bold" dir={r.type === 'translate-he-en' ? 'rtl' : 'ltr'}>{r.q}</span>
+              {r.retried && <span className="text-xs bg-amber-200 px-2 py-0.5 rounded">חזרה</span>}
+            </div>
+            <div className="text-sm">התשובה שלך: <span className="font-bold">{r.userAnswer}</span></div>
+            {!r.correct && <div className="text-sm text-emerald-800">נכון: <span className="font-bold">{r.a}</span></div>}
+          </div>
+        ))}
+        <Btn onClick={onBack} className="w-full">חזרה לתפריט</Btn>
+      </div>
+    );
+  }
+
+  const current = queue[0];
+  if (!current) return null;
+
+  const submit = () => {
+    if (!input.trim()) return;
+    const result = checkAnswer(input, current.a);
+    const newStats = { ...stats, totalAttempts: stats.totalAttempts + 1 };
+    const isCorrect = result.correct;
+
+    setAllResults([...allResults, { ...current, userAnswer: input, correct: isCorrect, retried: current._retried }]);
+
+    if (isCorrect) {
+      if (!current._retried) newStats.firstTry = stats.firstTry + 1;
+      else newStats.withRetries = stats.withRetries + 1;
+      setFeedback('correct');
+      if (onWordStat) onWordStat(current.key, true, current._retried);
+    } else if (result.close) {
+      setFeedback('close');
+    } else {
+      setFeedback('wrong');
+      if (onWordStat) onWordStat(current.key, false, current._retried);
+    }
+    setStats(newStats);
+  };
+
+  const next = () => {
+    let newQueue = [...queue];
+    if (feedback === 'correct') newQueue.shift();
+    else {
+      const item = { ...newQueue.shift(), _retried: true };
+      newQueue.push(item);
+    }
+    setQueue(newQueue);
+    setInput('');
+    setFeedback(null);
+  };
+
+  const qLang = current.type === 'translate-en-he' ? 'en' : current.type === 'translate-he-en' ? 'he' : 'en';
+  const inputDir = current.type === 'translate-en-he' ? 'rtl' : 'ltr';
+  const completed = originalLength - queue.length;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <button onClick={onBack} className="text-stone-600 font-bold">← תפריט</button>
+        <div className="text-sm font-bold">✨ מבחן {completed + 1}/{originalLength}{queue.length > originalLength - completed && <span className="text-amber-700 mr-2">🔁 לתיקון</span>}</div>
+      </div>
+      <div className="h-3 bg-stone-200 rounded-full overflow-hidden border-2 border-stone-900">
+        <div className="h-full bg-amber-400 transition-all" style={{ width: `${(completed / originalLength) * 100}%` }} />
+      </div>
+
+      {current._retried && <div className="bg-amber-100 border-2 border-amber-600 rounded-2xl p-3 text-center font-black text-amber-900">🔁 שאלה לתיקון</div>}
+
+      <div className="bg-white border-2 border-stone-900 rounded-3xl p-6 brutal-shadow-lg">
+        <div className="text-stone-500 text-sm font-bold mb-2">
+          {current.type === 'translate-he-en' && 'תרגם/י לאנגלית:'}
+          {current.type === 'translate-en-he' && 'תרגם/י לעברית:'}
+          {current.type === 'fill' && 'השלם/י את המשפט:'}
+        </div>
+        <div className="text-3xl font-black" dir={qLang === 'he' ? 'rtl' : 'ltr'}>{current.q}</div>
+      </div>
+
+      <input type="text" value={input} onChange={(e) => setInput(e.target.value)}
+        onKeyDown={(e) => { if (e.key === 'Enter' && !feedback) submit(); else if (e.key === 'Enter' && feedback) next(); }}
+        disabled={feedback === 'correct'}
+        dir={inputDir} placeholder="הקלד/י כאן..."
+        className="w-full text-2xl font-bold px-5 py-4 rounded-2xl border-2 border-stone-900 brutal-shadow focus:outline-none focus:bg-amber-50" autoFocus />
+
+      {feedback === 'correct' && <div className="bg-emerald-100 border-2 border-emerald-600 rounded-2xl p-4 font-black text-emerald-800">נכון! 🎉</div>}
+      {feedback === 'close' && (
+        <div className="bg-amber-100 border-2 border-amber-600 rounded-2xl p-4">
+          <div className="font-black text-amber-900">כמעט! 🤏</div>
+          <button onClick={() => { setFeedback(null); setInput(''); }} className="mt-2 text-amber-900 underline font-bold">נסיון נוסף</button>
+        </div>
+      )}
+      {feedback === 'wrong' && (
+        <div className="bg-rose-100 border-2 border-rose-600 rounded-2xl p-4">
+          <div className="font-black text-rose-800">לא נכון</div>
+          <div className="text-rose-700">הנכון: <span className="font-bold text-xl">{current.a}</span></div>
+          <div className="text-rose-600 text-sm mt-2">📝 השאלה הזו תחזור!</div>
+        </div>
+      )}
+
+      <div className="flex gap-3 justify-end">
+        {!feedback && <Btn onClick={submit} disabled={!input.trim()}>בדוק</Btn>}
+        {feedback && <Btn onClick={next} variant="success">המשך ←</Btn>}
+      </div>
+    </div>
+  );
+};
+
+// ===== דאשבורד הורים =====
+const ParentDashboard = ({ data, onBack, onReset }) => {
+  const [authenticated, setAuthenticated] = useState(false);
+  const [pin, setPin] = useState('');
+  const PARENT_PIN = '1234';
+
+  if (!authenticated) {
+    return (
+      <div className="space-y-6 max-w-md mx-auto pt-10">
+        <button onClick={onBack} className="text-stone-600 font-bold">← חזרה</button>
+        <div className="bg-white border-2 border-stone-900 rounded-3xl p-6 brutal-shadow-lg space-y-4">
+          <h2 className="text-2xl font-black font-display">👨‍👩‍👧 אזור הורים</h2>
+          <p className="text-stone-600 text-sm">הזן/י את ה-PIN כדי לצפות בתוצאות</p>
+          <input type="password" value={pin} onChange={(e) => setPin(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && pin === PARENT_PIN && setAuthenticated(true)}
+            placeholder="••••" dir="ltr"
+            className="w-full text-2xl font-bold px-5 py-3 rounded-2xl border-2 border-stone-900 brutal-shadow text-center" autoFocus />
+          <Btn onClick={() => pin === PARENT_PIN ? setAuthenticated(true) : alert('PIN שגוי')} className="w-full">היכנס</Btn>
+          <div className="text-xs text-stone-400 text-center">PIN ברירת מחדל: 1234</div>
+        </div>
+      </div>
+    );
+  }
+
+  const partNames = {
+    1: 'תרגום לאנגלית',
+    2: 'תרגום לעברית',
+    3: 'השלמת משפטים',
+    4: 'שאלות ותשובות',
+    5: 'סדר את המשפט',
+    6: 'מילות מקום',
+    7: 'מבחן מסכם',
+  };
+
+  // ניתוח: מילים בעייתיות
+  const wordStats = data.wordStats || {};
+  const problematicWords = Object.entries(wordStats)
+    .filter(([_, s]) => s.wrong > 0)
+    .sort((a, b) => b[1].wrong - a[1].wrong)
+    .slice(0, 10);
+
+  const masteredWords = Object.entries(wordStats)
+    .filter(([_, s]) => s.correct > 0 && s.wrong === 0)
+    .slice(0, 10);
+
+  const totalCorrect = Object.values(wordStats).reduce((sum, s) => sum + (s.correct || 0), 0);
+  const totalWrong = Object.values(wordStats).reduce((sum, s) => sum + (s.wrong || 0), 0);
+
+  const history = data.history || [];
+  const recentSessions = [...history].reverse().slice(0, 20);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <button onClick={onBack} className="text-stone-600 font-bold">← חזרה לתפריט</button>
+        <button onClick={() => setAuthenticated(false)} className="text-sm text-stone-500 underline">התנתק</button>
+      </div>
+
+      <h2 className="text-3xl font-black font-display">📊 דאשבורד הורים</h2>
+
+      {/* סיכום כללי */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="bg-emerald-100 border-2 border-emerald-700 rounded-2xl p-4 text-center">
+          <div className="text-3xl font-black text-emerald-800">{totalCorrect}</div>
+          <div className="text-xs text-emerald-700 font-bold">תשובות נכונות</div>
+        </div>
+        <div className="bg-rose-100 border-2 border-rose-700 rounded-2xl p-4 text-center">
+          <div className="text-3xl font-black text-rose-800">{totalWrong}</div>
+          <div className="text-xs text-rose-700 font-bold">טעויות</div>
+        </div>
+        <div className="bg-blue-100 border-2 border-blue-700 rounded-2xl p-4 text-center">
+          <div className="text-3xl font-black text-blue-800">{history.length}</div>
+          <div className="text-xs text-blue-700 font-bold">סשנים</div>
+        </div>
+        <div className="bg-amber-100 border-2 border-amber-700 rounded-2xl p-4 text-center">
+          <div className="text-3xl font-black text-amber-800">{totalCorrect + totalWrong > 0 ? Math.round((totalCorrect / (totalCorrect + totalWrong)) * 100) : 0}%</div>
+          <div className="text-xs text-amber-700 font-bold">דיוק כללי</div>
+        </div>
+      </div>
+
+      {/* ציונים אחרונים בכל חלק */}
+      <div className="bg-white border-2 border-stone-900 rounded-3xl p-5 brutal-shadow">
+        <h3 className="font-black text-lg mb-3">🏆 ציונים אחרונים</h3>
+        <div className="space-y-2">
+          {Object.entries(data.progress || {}).length === 0 ? (
+            <div className="text-stone-500 text-sm">עדיין לא בוצעו תרגילים</div>
+          ) : (
+            Object.entries(data.progress).map(([partId, score]) => (
+              <div key={partId} className="flex items-center justify-between bg-stone-50 rounded-xl p-3">
+                <span className="font-bold">{partNames[partId]}</span>
+                <span className={`text-xl font-black ${score >= 80 ? 'text-emerald-700' : score >= 60 ? 'text-amber-700' : 'text-rose-700'}`}>{score}%</span>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
+      {/* מילים בעייתיות */}
+      {problematicWords.length > 0 && (
+        <div className="bg-white border-2 border-stone-900 rounded-3xl p-5 brutal-shadow">
+          <h3 className="font-black text-lg mb-3">⚠️ מילים שצריך לתרגל</h3>
+          <div className="space-y-2">
+            {problematicWords.map(([word, s]) => (
+              <div key={word} className="flex items-center justify-between bg-rose-50 border border-rose-300 rounded-xl p-3">
+                <span className="font-bold" dir="ltr">{word}</span>
+                <div className="flex gap-2 text-sm">
+                  <span className="text-rose-700">❌ {s.wrong}</span>
+                  <span className="text-emerald-700">✅ {s.correct || 0}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* מילים שריף שולט בהן */}
+      {masteredWords.length > 0 && (
+        <div className="bg-white border-2 border-stone-900 rounded-3xl p-5 brutal-shadow">
+          <h3 className="font-black text-lg mb-3">⭐ מילים שריף שולט בהן</h3>
+          <div className="flex flex-wrap gap-2">
+            {masteredWords.map(([word, s]) => (
+              <div key={word} className="bg-emerald-100 border border-emerald-500 rounded-xl px-3 py-1 text-sm font-bold" dir="ltr">
+                {word} ({s.correct})
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* היסטוריית סשנים */}
+      {recentSessions.length > 0 && (
+        <div className="bg-white border-2 border-stone-900 rounded-3xl p-5 brutal-shadow">
+          <h3 className="font-black text-lg mb-3">📅 היסטוריית סשנים אחרונים</h3>
+          <div className="space-y-2 max-h-96 overflow-y-auto">
+            {recentSessions.map((s, i) => (
+              <div key={i} className="flex items-center justify-between bg-stone-50 rounded-xl p-3 text-sm">
+                <div>
+                  <div className="font-bold">{partNames[s.partId]}</div>
+                  <div className="text-xs text-stone-500">{new Date(s.timestamp).toLocaleString('he-IL')}</div>
+                </div>
+                <div className="text-left">
+                  <div className={`text-lg font-black ${s.score >= 80 ? 'text-emerald-700' : s.score >= 60 ? 'text-amber-700' : 'text-rose-700'}`}>{s.score}%</div>
+                  {s.firstTry !== undefined && <div className="text-xs text-stone-600">{s.firstTry} פעם 1 + {s.withRetries || 0} תיקון</div>}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="pt-4 border-t-2 border-stone-200">
+        <Btn onClick={onReset} variant="danger" className="w-full">🗑️ מחיקת כל הנתונים</Btn>
+      </div>
+    </div>
+  );
+};
+
+// ===== האפליקציה הראשית =====
+function App() {
+  const [screen, setScreen] = useState('home');
+  const [data, setData] = useState(() => loadData());
+
+  const updateProgress = (partId, score, sessionStats = {}) => {
+    const newData = {
+      ...data,
+      progress: { ...data.progress, [partId]: score },
+      history: [...(data.history || []), {
+        partId,
+        score,
+        timestamp: Date.now(),
+        ...sessionStats,
+      }],
+    };
+    setData(newData);
+    saveData(newData);
+  };
+
+  const recordWordStat = (wordKey, wasCorrect, wasRetry) => {
+    const stats = { ...(data.wordStats || {}) };
+    if (!stats[wordKey]) stats[wordKey] = { correct: 0, wrong: 0 };
+    if (wasCorrect) stats[wordKey].correct += 1;
+    else stats[wordKey].wrong += 1;
+    const newData = { ...data, wordStats: stats };
+    setData(newData);
+    saveData(newData);
+  };
+
+  const resetAll = () => {
+    if (!confirm('האם למחוק את כל הנתונים? פעולה זו לא ניתנת לביטול.')) return;
+    const cleared = { progress: {}, history: [], wordStats: {} };
+    setData(cleared);
+    saveData(cleared);
+    alert('הנתונים נמחקו');
+  };
+
+  const handleComplete = (partId) => (score, stats) => {
+    updateProgress(partId, score, stats);
+  };
+
+  return (
+    <div className="min-h-screen relative">
+      <div className="fixed inset-0 pointer-events-none bg-decor" />
+      <div className="relative max-w-2xl mx-auto p-4 sm:p-6">
+        {screen === 'home' && <HomeScreen onSelectPart={(id) => setScreen(`part${id}`)} progress={data.progress || {}} onParentDashboard={() => setScreen('parent')} />}
+        {screen === 'parent' && <ParentDashboard data={data} onBack={() => setScreen('home')} onReset={resetAll} />}
+
+        {screen === 'part1' && <WritingExercise items={PART1}
+          getQuestion={(w) => VOCAB.find(v => v.en === w).he}
+          getAnswer={(w) => w}
+          getKey={(w) => w}
+          title="חלק 1: תרגום לאנגלית"
+          lang="he"
+          onWordStat={recordWordStat}
+          onComplete={handleComplete(1)}
+          onBack={() => setScreen('home')} />}
+
+        {screen === 'part2' && <WritingExercise items={PART2}
+          getQuestion={(w) => w}
+          getAnswer={(w) => VOCAB.find(v => v.en === w).he}
+          getKey={(w) => w}
+          title="חלק 2: תרגום לעברית"
+          lang="en"
+          onWordStat={recordWordStat}
+          onComplete={handleComplete(2)}
+          onBack={() => setScreen('home')} />}
+
+        {screen === 'part3' && <WritingExercise items={PART3}
+          getQuestion={(p) => p.sentence}
+          getAnswer={(p) => p.answer}
+          getHint={(p) => p.hint}
+          getKey={(p) => 'fill-' + p.answer}
+          title="חלק 3: השלמת משפטים"
+          lang="en"
+          onWordStat={recordWordStat}
+          onComplete={handleComplete(3)}
+          onBack={() => setScreen('home')} />}
+
+        {screen === 'part4' && <MatchingExercise onComplete={handleComplete(4)} onBack={() => setScreen('home')} />}
+
+        {screen === 'part5' && <OrderExercise onComplete={handleComplete(5)} onBack={() => setScreen('home')} />}
+
+        {screen === 'part6' && <WritingExercise items={PART6}
+          getQuestion={(p) => p.sentence}
+          getAnswer={(p) => p.answer}
+          getHint={(p) => p.hint}
+          getKey={(p) => 'prep-' + p.answer}
+          title="חלק 6: מילות מקום"
+          lang="en"
+          onWordStat={recordWordStat}
+          onComplete={handleComplete(6)}
+          onBack={() => setScreen('home')} />}
+
+        {screen === 'part7' && <FinalTest onComplete={handleComplete(7)} onBack={() => setScreen('home')} onWordStat={recordWordStat} />}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
